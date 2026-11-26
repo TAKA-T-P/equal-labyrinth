@@ -18,6 +18,7 @@ import {
 import { getTotalGold } from "../quest/quest-storage.js";
 import { resetAllEqualLabyrinthData } from "./data-reset.js";
 import { openExampleCatalogFromHelpMenu } from "./example-ui.js";
+import { hasSeenEnding, playEnding } from "../quest/quest-ending.js";
 
 // 第2確認を開いた直後、短時間だけ「はい」を無効にする猶予（誤操作防止）
 const RESET_STEP2_INITIAL_DISABLE_MS = 500;
@@ -39,6 +40,7 @@ const elements = {
   itemCatalogSummary: document.getElementById("item-catalog-summary"),
   itemCatalogTitle: document.getElementById("item-catalog-title"),
   itemCatalogTotalGold: document.getElementById("item-catalog-total-gold"),
+  itemCatalogEndingButton: document.getElementById("item-catalog-ending-button"),
   itemCatalogNextTitle: document.getElementById("item-catalog-next-title"),
   itemCatalogNextTitleName: document.getElementById("item-catalog-next-title-name"),
   itemCatalogNextTitleRemaining: document.getElementById("item-catalog-next-title-remaining"),
@@ -359,6 +361,10 @@ function renderAdventurerProfile(totalGold) {
 
   elements.itemCatalogTitle.textContent = current.title;
   elements.itemCatalogTotalGold.textContent = formatGold(totalGold).replace(/G$/, " G");
+  // エンディングを一度見ていれば、累計ゴールドの右に👑（エンディングを見返すボタン）を出す
+  if (elements.itemCatalogEndingButton) {
+    elements.itemCatalogEndingButton.hidden = !hasSeenEnding();
+  }
 
   elements.itemCatalogNextTitle.hidden = !next;
   elements.itemCatalogMaxTitle.hidden = Boolean(next);
@@ -477,6 +483,14 @@ function renderItemCatalog() {
     const card = item.obtained ? createObtainedItemCard(item) : createLockedItemCard();
     elements.itemCatalogGrid.appendChild(card);
   });
+}
+
+/**
+ * アイテム図鑑の👑から、エンディングを見返す。閉じたらアイテム図鑑へ戻る。
+ */
+async function replayEndingFromCatalog() {
+  await playEnding();
+  elements.itemCatalogEndingButton?.focus();
 }
 
 // ============================================================
@@ -638,6 +652,8 @@ export function initHelpUI() {
   elements.resetBackdrop.addEventListener("click", handleBackdropClick);
 
   document.addEventListener("keydown", handleDialogKeydown);
+
+  elements.itemCatalogEndingButton?.addEventListener("click", replayEndingFromCatalog);
 
   if (elements.itemCatalogTitlesButton) {
     elements.itemCatalogTitlesButton.addEventListener("click", openTitleList);

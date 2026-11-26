@@ -782,3 +782,227 @@
 .quest-item-gold-value-total[hidden] {
   display: none;
 }
+
+/* ==========================================================
+   エンディング（スタッフロール）：js/quest/quest-ending.js
+   ========================================================== */
+.quest-ending {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background:
+    radial-gradient(ellipse at 50% 110%, rgba(232, 201, 104, 0.18), transparent 60%),
+    linear-gradient(180deg, #05030f 0%, #150c2e 55%, #05030f 100%);
+  color: var(--color-text-main);
+  overflow: hidden;
+}
+
+.quest-ending[hidden] {
+  display: none;
+}
+
+body.quest-ending-open {
+  overflow: hidden;
+}
+
+.quest-ending-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* 上下の端でふわっと消えるように */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+
+.quest-ending-credits {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  transform: translateY(100vh);
+  will-change: transform;
+  text-align: center;
+}
+
+.quest-ending-block {
+  padding: 48px 0;
+}
+
+.quest-ending-block--opening {
+  padding-top: 0;
+}
+
+.quest-ending-crown {
+  font-size: 3.6rem;
+  margin: 0 0 8px;
+  filter: drop-shadow(0 0 14px rgba(232, 201, 104, 0.7));
+}
+
+.quest-ending-game-title {
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: var(--color-correct-gold);
+  margin: 0;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 16px rgba(232, 201, 104, 0.5);
+}
+
+.quest-ending-game-subtitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 4px 0 32px;
+}
+
+.quest-ending-lead {
+  font-size: 1rem;
+  line-height: 1.9;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.quest-ending-heading {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--color-correct-gold);
+  margin: 0 0 8px;
+  letter-spacing: 0.08em;
+}
+
+.quest-ending-stage {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-text-muted);
+  letter-spacing: 0.2em;
+  margin: 32px 0 12px;
+}
+
+.quest-ending-entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 auto 22px;
+  max-width: 440px;
+  text-align: left;
+}
+
+.quest-ending-entry-emoji {
+  flex: 0 0 auto;
+  width: 56px;
+  font-size: 2.4rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.quest-ending-entry-body {
+  min-width: 0;
+}
+
+.quest-ending-entry-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.quest-ending-entry-meta {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-correct-gold);
+  margin: 2px 0 0;
+}
+
+.quest-ending-entry-text {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  margin: 4px 0 0;
+}
+
+.quest-ending-entry--enemy .quest-ending-entry-meta {
+  color: var(--color-text-muted);
+}
+
+.quest-ending-hero {
+  font-size: 2rem;
+  font-weight: 900;
+  margin: 8px 0 24px;
+}
+
+.quest-ending-thanks {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--color-correct-gold);
+  margin: 0;
+  letter-spacing: 0.04em;
+}
+
+.quest-ending-block--credit {
+  padding: 24px 0;
+}
+
+.quest-ending-credit {
+  font-size: 1.35rem;
+  font-weight: 900;
+  margin: 0;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+  transition: color 1.2s ease, text-shadow 1.2s ease, transform 1.2s ease;
+}
+
+.quest-ending-credit-part {
+  display: inline-block;
+}
+
+.quest-ending.is-final .quest-ending-credit {
+  color: var(--color-correct-gold);
+  text-shadow: 0 0 18px rgba(232, 201, 104, 0.75);
+  transform: scale(1.08);
+}
+
+.quest-ending-controls {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 1;
+}
+
+.quest-ending-controls .small-button {
+  opacity: 0.75;
+}
+
+.quest-ending-controls .quest-ending-speed-button.is-active {
+  opacity: 1;
+  border-color: var(--color-correct-gold);
+  color: var(--color-correct-gold);
+  font-weight: 800;
+}
+
+.quest-ending-controls .small-button[hidden],
+.quest-ending-close-button[hidden] {
+  display: none;
+}
+
+.quest-ending-close-button {
+  position: absolute;
+  left: 50%;
+  bottom: max(32px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  min-width: 160px;
+  z-index: 1;
+  animation: quest-ending-fade-in 0.8s ease both;
+}
+
+@keyframes quest-ending-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quest-ending-credit {
+    transition: none;
+  }
+}

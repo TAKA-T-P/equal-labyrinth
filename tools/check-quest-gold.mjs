@@ -36,7 +36,7 @@ const reset = () => memoryStore.clear();
 // ---- 価格 ----
 console.log("\n■ 価格");
 check(validateQuestRoomData().length === 0, "validateQuestRoomData()が問題0件（goldValueの検証を含む）");
-const ranges = { 1: [50, 150], 2: [100, 250], 3: [400, 1000], 4: [1000, 7000], 5: [8000, 30000] };
+const ranges = { 1: [100, 150], 2: [200, 300], 3: [600, 1600], 4: [1600, 12000], 5: [13000, 50000] };
 QUEST_ROOMS.forEach((room) => {
   const values = room.reward.map((r) => r.goldValue);
   const [min, max] = ranges[room.stage];
@@ -45,7 +45,7 @@ QUEST_ROOMS.forEach((room) => {
   check(allValid && sameInRoom, `部屋${room.roomId}（STAGE${room.stage}）：${values[0].toLocaleString("ja-JP")}G×${values.length}種類（範囲${min}〜${max}G・同じ部屋は同価格）`);
 });
 const maxItem = QUEST_ROOMS.flatMap((r) => r.reward).reduce((a, b) => (b.goldValue > a.goldValue ? b : a));
-check(maxItem.name === "覇王の冠" && maxItem.goldValue === 30000, "最高価値は「覇王の冠」30,000G");
+check(maxItem.name === "覇王の冠" && maxItem.goldValue === 50000, "最高価値は「覇王の冠」50,000G");
 
 // ---- 累計G ----
 console.log("\n■ 累計G");
@@ -53,16 +53,16 @@ reset();
 [findReward("B"), findReward("F"), findReward("U"), findReward("Z")].forEach((r, i) =>
   storage.recordItemAcquisition(r, ["B", "F", "U", "Z"][i])
 );
-check(storage.getTotalGold() === 38500, `100G＋400G＋8,000G＋30,000G＝${storage.getTotalGold()}G（38,500G）`);
-check(JSON.parse(memoryStore.get(INVENTORY_KEY)).totalGold === 38500, "保存データ（再読み込み相当）でも38,500G");
+check(storage.getTotalGold() === 63750, `150G＋600G＋13,000G＋50,000G＝${storage.getTotalGold()}G（63,750G）`);
+check(JSON.parse(memoryStore.get(INVENTORY_KEY)).totalGold === 63750, "保存データ（再読み込み相当）でも63,750G");
 
 reset();
 const b = findReward("B");
 for (let i = 0; i < 3; i += 1) storage.recordItemAcquisition(b, "B");
 const saved = JSON.parse(memoryStore.get(INVENTORY_KEY));
 check(
-  saved.items[b.itemId].count === 3 && saved.items[b.itemId].totalGoldEarned === 300 && saved.totalGold === 300,
-  "100Gのアイテムを3回：count 3・totalGoldEarned 300・totalGold 300"
+  saved.items[b.itemId].count === 3 && saved.items[b.itemId].totalGoldEarned === 450 && saved.totalGold === 450,
+  "150Gのアイテムを3回：count 3・totalGoldEarned 450・totalGold 450"
 );
 check(saved.version === 2 && saved.items[b.itemId].roomId === "B", "version 2で保存され、入手した部屋も記録される");
 
@@ -72,28 +72,28 @@ const cherry = findReward("A", 4);
 const multi = storage.recordItemAcquisition(cherry, "A", 3);
 const savedMulti = JSON.parse(memoryStore.get(INVENTORY_KEY));
 check(
-  multi.quantity === 3 && multi.gainedGold === 150 && savedMulti.items[cherry.itemId].count === 3 &&
-    savedMulti.items[cherry.itemId].totalGoldEarned === 150 && savedMulti.totalGold === 150,
-  `50Gのアイテムを一度に3個：所持数3・totalGoldEarned 150・totalGold 150（${cherry.name}）`
+  multi.quantity === 3 && multi.gainedGold === 300 && savedMulti.items[cherry.itemId].count === 3 &&
+    savedMulti.items[cherry.itemId].totalGoldEarned === 300 && savedMulti.totalGold === 300,
+  `100Gのアイテムを一度に3個：所持数3・totalGoldEarned 300・totalGold 300（${cherry.name}）`
 );
 storage.recordItemAcquisition(cherry, "A", 2);
-check(storage.getTotalGold() === 250 && JSON.parse(memoryStore.get(INVENTORY_KEY)).items[cherry.itemId].count === 5, "続けて2個入手：所持数5・合計250G");
-// 以下の確認のため、100Gのアイテムを3回入手した状態（300G）に戻す
+check(storage.getTotalGold() === 500 && JSON.parse(memoryStore.get(INVENTORY_KEY)).items[cherry.itemId].count === 5, "続けて2個入手：所持数5・合計500G");
+// 以下の確認のため、150Gのアイテムを3回入手した状態（450G）に戻す
 reset();
 for (let i = 0; i < 3; i += 1) storage.recordItemAcquisition(b, "B");
 
 // 獲得時点の価値で積み上げる（後から価格を変えても過去分は変わらない）
 const originalValue = b.goldValue;
-b.goldValue = 200;
+b.goldValue = 300;
 storage.recordItemAcquisition(b, "B");
 b.goldValue = originalValue;
-check(storage.getTotalGold() === 500, "価格を100G→200Gに変えたあとの獲得は200Gだけ加算（過去の300Gは変わらず、合計500G）");
+check(storage.getTotalGold() === 750, "価格を150G→300Gに変えたあとの獲得は300Gだけ加算（過去の450Gは変わらず、合計750G）");
 
 // ---- version 1 → 2 移行 ----
 console.log("\n■ version 1 → 2 移行");
 reset();
-const a = findReward("D"); // 150G
-const c = findReward("H"); // 700G
+const a = findReward("D"); // 250G
+const c = findReward("H"); // 1,000G
 memoryStore.set(
   INVENTORY_KEY,
   JSON.stringify({
@@ -109,18 +109,18 @@ const expected = a.goldValue * 2 + c.goldValue * 3;
 const originalWarn = console.warn;
 let warned = 0;
 console.warn = () => { warned += 1; };
-check(storage.getTotalGold() === expected, `移行後のtotalGold＝150G×2＋700G×3＝${expected}G`);
+check(storage.getTotalGold() === expected, `移行後のtotalGold＝250G×2＋1,000G×3＝${expected}G`);
 console.warn = originalWarn;
 const migrated = JSON.parse(memoryStore.get(INVENTORY_KEY));
 check(migrated.version === 2, "移行後はversion 2として保存される");
-check(migrated.items[a.itemId].totalGoldEarned === 300 && migrated.items[c.itemId].totalGoldEarned === 2100, "アイテムごとのtotalGoldEarnedも設定される");
+check(migrated.items[a.itemId].totalGoldEarned === 500 && migrated.items[c.itemId].totalGoldEarned === 3000, "アイテムごとのtotalGoldEarnedも設定される");
 check(migrated.items["item-old"] && migrated.items["item-old"].totalGoldEarned === 0 && warned > 0, "部屋データにない旧アイテムは削除せず0G（コンソール警告）");
 check(migrated.items[a.itemId].count === 2 && migrated.items[a.itemId].firstObtainedAt === "2026-07-01T00:00:00.000Z", "所持数・獲得日時は保たれる");
 storage.getTotalGold();
 storage.getTotalGold();
 check(storage.getTotalGold() === expected, "何度読み込んでも再加算されない");
 storage.recordItemAcquisition(a, "D");
-check(storage.getTotalGold() === expected + 150, "移行後の獲得は通常どおり加算される");
+check(storage.getTotalGold() === expected + 250, "移行後の獲得は通常どおり加算される");
 
 // ---- 称号 ----
 console.log("\n■ 称号");

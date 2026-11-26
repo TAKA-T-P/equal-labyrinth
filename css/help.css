@@ -800,3 +800,34 @@
 .help-menu-link {
   margin-top: 0;
 }
+
+/* 累計ゴールドと👑（エンディングを見返すボタン。エンディングを一度見ると表示） */
+.help-profile-gold-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.help-profile-ending-button {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--color-correct-gold);
+  border-radius: 50%;
+  background: rgba(232, 201, 104, 0.16);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(232, 201, 104, 0.45);
+}
+
+.help-profile-ending-button[hidden] {
+  display: none;
+}
+
+.help-profile-ending-button:hover,
+.help-profile-ending-button:focus-visible {
+  background: rgba(232, 201, 104, 0.3);
+}

@@ -684,7 +684,11 @@
         </div>
         <div class="help-profile-row">
           <p class="help-profile-label">💰 累計ゴールド</p>
-          <p id="item-catalog-total-gold" class="help-profile-gold"></p>
+          <div class="help-profile-gold-row">
+            <p id="item-catalog-total-gold" class="help-profile-gold"></p>
+            <!-- エンディングを一度見ると表示される（押すとエンディングを見返せる） -->
+            <button type="button" id="item-catalog-ending-button" class="help-profile-ending-button" aria-label="エンディングを見返す" title="エンディングを見返す" hidden>👑</button>
+          </div>
         </div>
         <div id="item-catalog-next-title" class="help-profile-next">
           <p class="help-profile-label">次の称号</p>
@@ -819,6 +823,19 @@
     <div id="example-diagram-container" class="quadratic-diagram-container"></div>
     <p id="example-diagram-note" class="quadratic-diagram-note" hidden></p>
     <button type="button" id="example-diagram-close-button" class="secondary-button quadratic-diagram-close-button">閉じる</button>
+  </div>
+
+  <!-- クエスト：エンディング（スタッフロール。内容はjs/quest/quest-ending.jsがQUEST_ROOMSから描画する） -->
+  <div id="quest-ending" class="quest-ending" hidden role="dialog" aria-modal="true" aria-label="エンディング">
+    <div id="quest-ending-viewport" class="quest-ending-viewport">
+      <div id="quest-ending-credits" class="quest-ending-credits"></div>
+    </div>
+    <div class="quest-ending-controls">
+      <button type="button" id="quest-ending-sound-button" class="small-button quest-ending-sound-button" hidden>🔊 音楽を流す</button>
+      <button type="button" id="quest-ending-speed-button" class="small-button quest-ending-speed-button">早送り▶</button>
+      <button type="button" id="quest-ending-skip-button" class="small-button quest-ending-skip-button">スキップ ▶▶</button>
+    </div>
+    <button type="button" id="quest-ending-close-button" class="primary-button quest-ending-close-button" hidden>とじる</button>
   </div>
 
   <!-- アイテム図鑑：これまでに獲得した称号の一覧（「確認」ボタンで開く） -->

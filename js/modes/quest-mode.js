@@ -73,6 +73,7 @@ import {
 } from "../quest/quest-storage.js";
 import { getQuestTitle, getTitleRankUp, formatGold } from "../quest/quest-titles.js";
 import { openItemCatalogFromQuest } from "../help/help-ui.js";
+import { shouldPlayEndingOnClear, playEnding } from "../quest/quest-ending.js";
 
 const HINT_MODE_LABELS = {
   immediate: "はじめから",
@@ -1100,7 +1101,13 @@ async function showQuestSummaryScreen(heading, message, isVictory = false) {
 
 async function showQuestClearEnding() {
   questState.status = "ending-success";
-  await questEffects.playQuestClearEffect();
+  // 最高称号（1,000,000G）に達してから初めてクリアしたときは、エンディング（スタッフロール）を流す。
+  // BGMの自動再生制限を避けるため、「次へ」の操作から同期的にplayEnding()を呼ぶ（awaitより前）。
+  if (shouldPlayEndingOnClear(getTotalGold())) {
+    await playEnding();
+  } else {
+    await questEffects.playQuestClearEffect();
+  }
   await showQuestSummaryScreen(
     "イコール・ラビリンス攻略！",
     "キミは数々の試練を乗り越え、迷宮から生還した！",
