@@ -9,15 +9,17 @@
 //     "item-D": {
 //       roomId: "D", emoji: "🌿", name: "毒消し草",
 //       count: 2,                     // 所持数（獲得回数）
-//       goldValue: 150,               // 最後に獲得したときの1個あたりの価値
-//       totalGoldEarned: 300,         // このアイテムで獲得したGの合計（獲得した時点の価値で積み上げ）
+//       goldValue: 250,               // 1個あたりの価値（現在の部屋データの値）
+//       totalGoldEarned: 500,         // このアイテムのG（所持数 × 現在の価値で再計算）
 //       firstObtainedAt: "...", lastObtainedAt: "..."
 //     }
 //   }
 // }
 //
-// 累計Gは「現在のgoldValue × count」の再計算ではなく、獲得した時点の価値を積み上げて保存する
-// （将来アイテムの価格を調整しても、過去に獲得した分の価値が変わらないようにするため）。
+// 累計Gは、読み込むたびに「獲得したアイテムの所持数 × 現在の部屋データ（QUEST_ROOMS）のgoldValue」の
+// 合計で再計算する（recalculateInventoryGold()）。アイテムの価値を調整すると、過去に獲得した分も
+// 新しい価値で数え直される。部屋データにない旧アイテムは、保存済みのgoldValue（なければ
+// totalGoldEarned、どちらもなければ0G）で数える。再計算した値はtotalGold・totalGoldEarnedへ保存し直す。
 
 import { APP_CONFIG } from "../config.js";
 import { QUEST_ROOMS, isValidGoldValue } from "./quest-room-data.js";
@@ -113,6 +115,45 @@ export function migrateInventoryToV2(parsed) {
 }
 
 /**
+ * 1つのアイテムの累計G（所持数 × 現在の価値）を求める。
+ * 部屋データにある場合は現在のgoldValue、ない旧アイテムは保存済みのgoldValue（なければ
+ * 保存済みのtotalGoldEarned、どちらもなければ0）を使う。
+ */
+function computeItemGold(itemId, entry, master) {
+  const count = toNonNegativeInteger(entry.count);
+  const masterReward = master.get(itemId);
+  if (masterReward && isValidGoldValue(masterReward.goldValue)) {
+    return { goldValue: masterReward.goldValue, totalGoldEarned: count * masterReward.goldValue };
+  }
+  if (isValidGoldValue(entry.goldValue)) {
+    return { goldValue: entry.goldValue, totalGoldEarned: count * entry.goldValue };
+  }
+  return { goldValue: null, totalGoldEarned: toNonNegativeInteger(entry.totalGoldEarned) };
+}
+
+/**
+ * 累計ゴールドを、所持数と現在のアイテム価値から再計算する。
+ * 保存済みの値と違っていれば（価格を調整した場合など）、changed: trueを返す。
+ */
+export function recalculateInventoryGold(inventory) {
+  const master = buildRewardMasterMap();
+  const items = {};
+  let totalGold = 0;
+  let changed = false;
+  Object.entries(inventory.items || {}).forEach(([itemId, entry]) => {
+    if (!entry || typeof entry !== "object") return;
+    const { goldValue, totalGoldEarned } = computeItemGold(itemId, entry, master);
+    if (entry.totalGoldEarned !== totalGoldEarned || (goldValue !== null && entry.goldValue !== goldValue)) {
+      changed = true;
+    }
+    items[itemId] = { ...entry, ...(goldValue !== null ? { goldValue } : {}), totalGoldEarned };
+    totalGold += totalGoldEarned;
+  });
+  if (inventory.totalGold !== totalGold) changed = true;
+  return { inventory: { version: INVENTORY_VERSION, totalGold, items }, changed };
+}
+
+/**
  * アイテムコレクションを読み込む。未保存・破損時は空のコレクションを返す。
  * version 1のデータは、ここでversion 2へ移行して保存し直す（以後は移行しない）。
  */
@@ -126,16 +167,13 @@ export function loadInventory() {
     if (!parsed || typeof parsed !== "object" || typeof parsed.items !== "object" || parsed.items === null) {
       return emptyInventory();
     }
-    if (parsed.version !== INVENTORY_VERSION) {
-      const migrated = migrateInventoryToV2(parsed);
-      saveInventory(migrated);
-      return migrated;
+    const loaded = parsed.version !== INVENTORY_VERSION ? migrateInventoryToV2(parsed) : parsed;
+    // 累計ゴールドは、所持数 × 現在のアイテム価値で毎回数え直す（変わっていれば保存し直す）
+    const { inventory, changed } = recalculateInventoryGold(loaded);
+    if (changed || parsed.version !== INVENTORY_VERSION) {
+      saveInventory(inventory);
     }
-    return {
-      version: INVENTORY_VERSION,
-      totalGold: toNonNegativeInteger(parsed.totalGold),
-      items: parsed.items
-    };
+    return inventory;
   } catch (error) {
     return emptyInventory();
   }
@@ -151,6 +189,7 @@ function saveInventory(inventory) {
 
 /**
  * これまでに獲得したアイテムの価値の合計（累計ゴールド）を返す。
+ * 所持数 × 現在のアイテム価値の合計（loadInventory()で再計算した値）。
  */
 export function getTotalGold() {
   return loadInventory().totalGold;

@@ -82,12 +82,29 @@ check(storage.getTotalGold() === 500 && JSON.parse(memoryStore.get(INVENTORY_KEY
 reset();
 for (let i = 0; i < 3; i += 1) storage.recordItemAcquisition(b, "B");
 
-// 獲得時点の価値で積み上げる（後から価格を変えても過去分は変わらない）
+// 累計Gは「所持数 × 現在の価値」で再計算する（価格を変えると、過去に獲得した分も数え直される）
 const originalValue = b.goldValue;
 b.goldValue = 300;
-storage.recordItemAcquisition(b, "B");
+check(storage.getTotalGold() === 900, "価格を150G→300Gに変えると、過去の3個も300Gで数え直す（3×300＝900G）");
+const afterChange = storage.recordItemAcquisition(b, "B");
+check(afterChange.previousTotalGold === 900 && afterChange.totalGold === 1200 && storage.getTotalGold() === 1200,
+  "続けて1個獲得：900G → 1,200G（4×300G）");
+check(JSON.parse(memoryStore.get(INVENTORY_KEY)).items[b.itemId].totalGoldEarned === 1200, "再計算した値が保存データにも反映される");
 b.goldValue = originalValue;
-check(storage.getTotalGold() === 750, "価格を150G→300Gに変えたあとの獲得は300Gだけ加算（過去の450Gは変わらず、合計750G）");
+check(storage.getTotalGold() === 600, "価格を150Gに戻すと4×150＝600Gに戻る");
+
+// 保存済みのtotalGoldが所持数と合わない（旧方式で積み上げた）データも、所持数 × 現在の価値に直す
+reset();
+memoryStore.set(INVENTORY_KEY, JSON.stringify({
+  version: 2,
+  totalGold: 99999,
+  items: { [b.itemId]: { roomId: "B", emoji: b.emoji, name: b.name, count: 2, goldValue: 80, totalGoldEarned: 160 } }
+}));
+check(storage.getTotalGold() === 300, "保存済みの累計99,999G（B×2・旧価格80G）→ 2×150＝300Gに再計算");
+check(JSON.parse(memoryStore.get(INVENTORY_KEY)).totalGold === 300, "再計算した累計Gを保存し直す");
+reset();
+memoryStore.set(INVENTORY_KEY, JSON.stringify({ version: 2, totalGold: 50000, items: {} }));
+check(storage.getTotalGold() === 0, "アイテムを持っていなければ0G");
 
 // ---- version 1 → 2 移行 ----
 console.log("\n■ version 1 → 2 移行");
@@ -115,6 +132,11 @@ const migrated = JSON.parse(memoryStore.get(INVENTORY_KEY));
 check(migrated.version === 2, "移行後はversion 2として保存される");
 check(migrated.items[a.itemId].totalGoldEarned === 500 && migrated.items[c.itemId].totalGoldEarned === 3000, "アイテムごとのtotalGoldEarnedも設定される");
 check(migrated.items["item-old"] && migrated.items["item-old"].totalGoldEarned === 0 && warned > 0, "部屋データにない旧アイテムは削除せず0G（コンソール警告）");
+// 部屋データにない旧アイテムでも、保存済みのgoldValueがあれば所持数 × goldValueで数える
+reset();
+memoryStore.set(INVENTORY_KEY, JSON.stringify({ version: 2, totalGold: 0, items: { "item-old": { name: "旧アイテム", count: 3, goldValue: 70, totalGoldEarned: 10 } } }));
+check(storage.getTotalGold() === 210, "旧アイテム（保存済み70G）×3＝210G");
+memoryStore.set(INVENTORY_KEY, JSON.stringify(migrated));
 check(migrated.items[a.itemId].count === 2 && migrated.items[a.itemId].firstObtainedAt === "2026-07-01T00:00:00.000Z", "所持数・獲得日時は保たれる");
 storage.getTotalGold();
 storage.getTotalGold();
